@@ -1,0 +1,19 @@
+{
+  "name": "Immich",
+  "id": "immich",
+  "port": 18103,
+  "available": true,
+  "exposable": false,
+  "dynamic_config": true,
+  "version": "v3.4.3",
+  "tipi_version": 1,
+  "min_tipi_version": "4.13.0",
+  "categories": ["photography", "data"],
+  "short_desc": "Back up photos and videos from your phone and search them by person or place.",
+  "description": "Immich organizes photos and videos in a private library with automatic mobile uploads, shared albums and local machine learning. Sign in with Pocket ID on the web or in the mobile app.",
+  "author": "Immich",
+  "website": "https://immich.app",
+  "source": "https://github.com/immich-app/immich",
+  "supported_architectures": ["amd64", "arm64"],
+  "form_fields": []
+}

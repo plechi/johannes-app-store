@@ -1,0 +1,64 @@
+x-runtipi:
+  schema_version: 2
+
+services:
+  paperless:
+    image: ghcr.io/paperless-ngx/paperless-ngx:3.6.3
+    x-runtipi:
+      is_main: true
+      internal_port: 8000
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:${APP_PORT}:8000'
+    depends_on:
+      - paperless-db
+      - paperless-broker
+    volumes:
+      - ${APP_DATA_DIR}/data/archive:/usr/src/paperless/data
+      - ${APP_DATA_DIR}/data/media:/usr/src/paperless/media
+      - ${APP_DATA_DIR}/data/consume:/usr/src/paperless/consume
+      - ${APP_DATA_DIR}/data/export:/usr/src/paperless/export
+    environment:
+      PAPERLESS_TIME_ZONE: ${TZ}
+      PAPERLESS_URL: ${SITE_URL:?Missing site URL}
+      PAPERLESS_PROXY_SSL_HEADER: '["HTTP_X_FORWARDED_PROTO", "https"]'
+      PAPERLESS_COOKIE_SECURE: 'true'
+      PAPERLESS_SECRET_KEY: ${APP_KEY:?Missing Paperless key}
+      PAPERLESS_DBENGINE: postgresql
+      PAPERLESS_DBHOST: paperless-db
+      PAPERLESS_DBNAME: paperless
+      PAPERLESS_DBUSER: paperless
+      PAPERLESS_DBPASS: ${DB_PASSWORD:?Missing database password}
+      PAPERLESS_REDIS: redis://:${DB_PASSWORD:?Missing broker password}@paperless-broker:6379/0
+      # An empty installation permits first-user signup even with signups off.
+      PAPERLESS_ADMIN_USER: local-recovery
+      PAPERLESS_ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Missing recovery password}
+      PAPERLESS_ACCOUNT_ALLOW_SIGNUPS: 'false'
+      PAPERLESS_DISABLE_REGULAR_LOGIN: 'true'
+      PAPERLESS_APPS: allauth.socialaccount.providers.openid_connect
+      PAPERLESS_SOCIALACCOUNT_ALLOW_SIGNUPS: 'true'
+      PAPERLESS_SOCIAL_AUTO_SIGNUP: 'true'
+      PAPERLESS_SOCIAL_ACCOUNT_SYNC_SUPERUSER_GROUP: server-admins
+      PAPERLESS_SOCIALACCOUNT_PROVIDERS: >-
+        {"openid_connect":{"SCOPE":["openid","profile","email","groups"],
+        "OAUTH_PKCE_ENABLED":true,"APPS":[{"provider_id":"pocket-id","name":"Pocket ID",
+        "client_id":"${OIDC_CLIENT_ID:?Missing Pocket ID client}",
+        "secret":"${OIDC_CLIENT_SECRET:?Missing Pocket ID secret}",
+        "settings":{"server_url":"${IDP_URL:?Missing Pocket ID URL}/.well-known/openid-configuration"}}]}}
+
+  paperless-db:
+    image: postgres:18.7-alpine
+    restart: unless-stopped
+    volumes:
+      - ${APP_DATA_DIR}/data/postgres:/var/lib/postgresql
+    environment:
+      POSTGRES_DB: paperless
+      POSTGRES_USER: paperless
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Missing database password}
+
+  paperless-broker:
+    image: valkey/valkey:9.2.2-alpine
+    restart: unless-stopped
+    command: ['valkey-server', '--requirepass', '${DB_PASSWORD:?Missing broker password}']
+    volumes:
+      - ${APP_DATA_DIR}/data/valkey:/data

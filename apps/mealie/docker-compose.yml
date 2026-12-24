@@ -1,0 +1,54 @@
+x-runtipi:
+  schema_version: 2
+
+services:
+  mealie:
+    image: ghcr.io/mealie-recipes/mealie:v3.33.0
+    x-runtipi:
+      is_main: true
+      internal_port: 9000
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:${APP_PORT}:9000'
+    volumes:
+      - ${APP_DATA_DIR}/data/mealie:/app/data
+    environment:
+      TZ: ${TZ}
+      BASE_URL: ${SITE_URL:?Missing site URL}
+      ALLOW_SIGNUP: 'false'
+      ALLOW_PASSWORD_LOGIN: 'false'
+      OIDC_AUTH_ENABLED: 'true'
+      OIDC_PROVIDER_NAME: Pocket ID
+      OIDC_CONFIGURATION_URL: ${IDP_URL:?Missing Pocket ID URL}/.well-known/openid-configuration
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:?Missing Pocket ID client}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?Missing Pocket ID secret}
+      OIDC_SIGNUP_ENABLED: 'true'
+      OIDC_USER_GROUP: home-users
+      OIDC_ADMIN_GROUP: server-admins
+    # ALLOW_PASSWORD_LOGIN only hides the form. Disable the seeded local
+    # account's password through Mealie's own model before opening the API.
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        cd /app
+        chown -R abc:abc /app/data
+        gosu abc /opt/mealie/bin/python - <<'PY'
+        from secrets import token_urlsafe
+        from mealie.core.security import hash_password
+        from mealie.core.config import get_app_settings
+        from mealie.db.db_setup import session_context
+        from mealie.db.init_db import main
+        from mealie.db.models.users.users import AuthMethod, User
+
+        main()
+        with session_context() as session:
+            seed = session.query(User).filter_by(
+                email=get_app_settings()._DEFAULT_EMAIL, auth_method=AuthMethod.MEALIE
+            ).one_or_none()
+            if seed is not None:
+                seed.auth_method = AuthMethod.OIDC
+                seed.update_password(hash_password(token_urlsafe(48)))
+                session.commit()
+        PY
+        exec gosu abc /app/run.sh

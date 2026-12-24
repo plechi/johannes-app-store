@@ -1,0 +1,5 @@
+name: Mealie
+group: home-users
+callbacks:
+  - /login
+public: false

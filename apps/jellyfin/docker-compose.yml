@@ -1,0 +1,49 @@
+x-runtipi:
+  schema_version: 2
+
+services:
+  jellyfin:
+    image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6
+    restart: unless-stopped
+    x-runtipi:
+      is_main: true
+      internal_port: 4180
+    ports:
+      - '127.0.0.1:${APP_PORT}:4180'
+    depends_on:
+      jellyfin-server:
+        condition: service_healthy
+    environment:
+      OAUTH2_PROXY_HTTP_ADDRESS: 0.0.0.0:4180
+      OAUTH2_PROXY_UPSTREAMS: http://jellyfin-server:8096/
+      OAUTH2_PROXY_PROVIDER: oidc
+      OAUTH2_PROXY_OIDC_ISSUER_URL: ${IDP_URL}
+      OAUTH2_PROXY_CLIENT_ID: ${OIDC_CLIENT_ID}
+      OAUTH2_PROXY_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?Missing Pocket ID secret}
+      OAUTH2_PROXY_REDIRECT_URL: ${SITE_URL}/oauth2/callback
+      OAUTH2_PROXY_CODE_CHALLENGE_METHOD: S256
+      OAUTH2_PROXY_INSECURE_OIDC_SKIP_NONCE: 'false'
+      OAUTH2_PROXY_SKIP_PROVIDER_BUTTON: 'true'
+      OAUTH2_PROXY_SCOPE: openid profile email groups
+      OAUTH2_PROXY_REVERSE_PROXY: 'true'
+      OAUTH2_PROXY_ALLOWED_GROUPS: home-users
+      OAUTH2_PROXY_EMAIL_DOMAINS: '*'
+      OAUTH2_PROXY_COOKIE_NAME: __Host-jellyfin-gateway
+      OAUTH2_PROXY_COOKIE_SECRET: ${OAUTH_COOKIE_SECRET}
+      OAUTH2_PROXY_COOKIE_SAMESITE: lax
+      OAUTH2_PROXY_COOKIE_EXPIRE: 8h
+      OAUTH2_PROXY_SESSION_COOKIE_MINIMAL: 'true'
+      # Preserve Jellyfin's own Authorization header and keep playback URLs out of access logs.
+      OAUTH2_PROXY_PASS_BASIC_AUTH: 'false'
+      OAUTH2_PROXY_PASS_USER_HEADERS: 'false'
+      OAUTH2_PROXY_REQUEST_LOGGING: 'false'
+
+  jellyfin-server:
+    image: jellyfin/jellyfin:12.4
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ}
+    volumes:
+      - ${APP_DATA_DIR}/data/config:/config
+      - ${APP_DATA_DIR}/data/cache:/cache
+      - ${ROOT_FOLDER_HOST}/media:/media:ro

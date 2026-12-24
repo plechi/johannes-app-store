@@ -1,0 +1,8 @@
+name: Immich
+group: home-users
+callbacks:
+  - /auth/login
+  - /user-settings
+  - app.immich:///oauth-callback
+public: false
+passwords: [APP_KEY, DB_PASSWORD]

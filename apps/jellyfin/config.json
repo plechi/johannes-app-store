@@ -1,0 +1,18 @@
+{
+  "name": "Jellyfin",
+  "id": "jellyfin",
+  "port": 18104,
+  "available": true,
+  "exposable": false,
+  "dynamic_config": true,
+  "version": "12.4",
+  "tipi_version": 1,
+  "min_tipi_version": "4.13.0",
+  "categories": ["media"],
+  "short_desc": "Stream your media in a browser behind a Pocket ID gateway.",
+  "description": "Jellyfin organizes and streams movies, shows and music from your shared media folder. Pocket ID controls browser access; Jellyfin accounts control library permissions and watch history.",
+  "author": "Jellyfin",
+  "source": "https://github.com/jellyfin/jellyfin",
+  "website": "https://jellyfin.org/",
+  "form_fields": []
+}

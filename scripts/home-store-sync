@@ -1,0 +1,80 @@
+#!/usr/bin/python3
+"""Install the sensitive Terraform output on the Runtipi host, via stdin only."""
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+from urllib.parse import urlsplit
+
+
+os.umask(0o077)
+root = Path('/opt/runtipi/user-config/johannes')
+routes = Path('/opt/pocket-id/store')
+network = 'johannes-login'
+
+
+def install(path, content):
+    with tempfile.NamedTemporaryFile(mode='w', dir=path.parent, delete=False) as tmp:
+        tmp.write(content)
+    os.replace(tmp.name, path)
+
+
+def render(name, app, gateway):
+    env = app['env']
+    port = app['port']
+    if not re.fullmatch('[a-z][a-z0-9-]*', name) or not 18101 <= port <= 18199:
+        raise ValueError('Invalid app name or reserved port')
+    site = env['SITE_URL']
+    issuer = urlsplit(env['IDP_URL']).hostname
+    if not re.fullmatch(r'login\.[a-z0-9.-]+', issuer) or site != f'https://{name}.{issuer[6:]}':
+        raise ValueError('Incorrect issuer or site URL')
+    directory = root / name
+    directory.mkdir(exist_ok=True)
+    env['APP_PORT'] = str(port)
+    for key, value in env.items():
+        if not re.fullmatch('[A-Z_]+', key) or not value or any(c in value for c in "\r\n'\\"):
+            raise ValueError(f'Cannot write {name} setting {key}')
+    install(directory / 'app.env', ''.join(f"{key}='{value}'\n" for key, value in env.items()))
+    for filename, content in app['files'].items():
+        if not re.fullmatch('[a-z0-9-]+[.](json|yaml)', filename):
+            raise ValueError('Unexpected template name')
+        install(directory / filename, content)
+
+    # Container traffic to the LAN address would be blocked by the host firewall.
+    # Use the dedicated Docker bridge for discovery, with the original TLS name.
+    override = {
+        'services': {name: {'networks': {network: {}}, 'extra_hosts': {issuer: gateway}}},
+        'networks': {network: {'external': True}},
+    }
+    install(directory / 'docker-compose.yml', json.dumps(override, indent=2) + '\n')
+    # Refuse LAN access until the local administrator has claimed Immich.
+    if name == 'immich':
+        return f'''{site} {{
+  import public_cert
+  @ready file {{
+    root /etc/caddy/store
+    try_files /immich-ready
+  }}
+  handle @ready {{
+    reverse_proxy 127.0.0.1:{port}
+  }}
+  handle {{
+    respond "Complete private administrator setup first" 403
+  }}
+}}
+'''
+    return f'{site} {{\n  import public_cert\n  reverse_proxy 127.0.0.1:{port}\n}}\n'
+
+
+apps = json.load(sys.stdin)
+if not apps or len(set(app['port'] for app in apps.values())) != len(apps):
+    raise ValueError('Expected apps with distinct ports')
+gateway = subprocess.check_output(['docker', 'network', 'inspect', '-f', '{{(index .IPAM.Config 0).Gateway}}', network], text=True).strip()
+root.mkdir(exist_ok=True)
+routes.mkdir(exist_ok=True)
+sites = [render(name, app, gateway) for name, app in apps.items()]
+install(routes / 'apps.caddy', '\n'.join(sites))
+print('Configured:', ', '.join(apps))

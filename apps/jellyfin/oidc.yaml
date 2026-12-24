@@ -1,0 +1,6 @@
+name: Jellyfin
+group: home-users
+callbacks:
+  - /oauth2/callback
+public: false
+passwords: [OAUTH_COOKIE_SECRET]

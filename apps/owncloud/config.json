@@ -1,0 +1,18 @@
+{
+  "name": "ownCloud Infinite Scale",
+  "id": "owncloud",
+  "available": true,
+  "exposable": false,
+  "dynamic_config": true,
+  "port": 18105,
+  "tipi_version": 1,
+  "min_tipi_version": "4.13.0",
+  "version": "9.0.0",
+  "short_desc": "Store files and share them with other household members.",
+  "description": "ownCloud Infinite Scale provides personal file storage, version history and direct sharing through a browser. Members of home-users sign in with Pocket ID.",
+  "categories": ["data", "utilities"],
+  "author": "ownCloud",
+  "source": "https://github.com/owncloud/ocis",
+  "website": "https://owncloud.com/",
+  "form_fields": []
+}

@@ -1,0 +1,68 @@
+x-runtipi:
+  schema_version: 2
+
+services:
+  immich:
+    image: ghcr.io/immich-app/immich-server:v3.4.3
+    x-runtipi:
+      is_main: true
+      internal_port: 2283
+    ports:
+      - '127.0.0.1:${APP_PORT}:2283'
+    environment:
+      TZ: ${TZ}
+      IMMICH_CONFIG_FILE: /etc/immich-config.json
+      DB_HOSTNAME: immich-db
+      DB_DATABASE_NAME: immich
+      DB_USERNAME: postgres
+      DB_PASSWORD: ${DB_PASSWORD:?Missing server configuration}
+      REDIS_HOSTNAME: immich-valkey
+      REDIS_PASSWORD: ${APP_KEY}
+    volumes:
+      - ${APP_DATA_DIR}/data/library:/data
+      - ${ROOT_FOLDER_HOST}/user-config/johannes/immich/immich-config.json:/etc/immich-config.json:ro
+    depends_on:
+      immich-db:
+        condition: service_healthy
+      immich-valkey:
+        condition: service_healthy
+    restart: unless-stopped
+
+  immich-machine-learning:
+    image: ghcr.io/immich-app/immich-machine-learning:v3.4.3
+    environment:
+      MACHINE_LEARNING_MODEL_REVISION: v2
+    volumes:
+      - ${APP_DATA_DIR}/data/model-cache:/cache
+    restart: unless-stopped
+
+  immich-db:
+    image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23
+    environment:
+      POSTGRES_DB: immich
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_INITDB_ARGS: --data-checksums
+    volumes:
+      - ${APP_DATA_DIR}/data/postgres:/var/lib/postgresql/data
+    shm_size: 128mb
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d immich"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  immich-valkey:
+    image: valkey/valkey:9.2.2-alpine
+    command: ["valkey-server", "--requirepass", "${APP_KEY}"]
+    environment:
+      VALKEYCLI_AUTH: ${APP_KEY}
+    volumes:
+      - ${APP_DATA_DIR}/data/valkey:/data
+    healthcheck:
+      test: ["CMD-SHELL", "valkey-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped

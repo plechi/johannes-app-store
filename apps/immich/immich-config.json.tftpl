@@ -1,0 +1,20 @@
+{
+  "server": {
+    "externalDomain": ${jsonencode(SITE_URL)}
+  },
+  "oauth": {
+    "enabled": true,
+    "issuerUrl": ${jsonencode(IDP_URL)},
+    "clientId": ${jsonencode(OIDC_CLIENT_ID)},
+    "clientSecret": ${jsonencode(OIDC_CLIENT_SECRET)},
+    "scope": "openid email profile",
+    "autoRegister": true,
+    "buttonText": "Sign in with Pocket ID"
+  },
+  "passwordLogin": {
+    "enabled": false
+  },
+  "passkey": {
+    "enabled": false
+  }
+}

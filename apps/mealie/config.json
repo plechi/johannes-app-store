@@ -1,0 +1,18 @@
+{
+  "name": "Mealie",
+  "id": "mealie",
+  "port": 18101,
+  "available": true,
+  "exposable": false,
+  "dynamic_config": true,
+  "version": "v3.33.0",
+  "tipi_version": 1,
+  "min_tipi_version": "4.13.0",
+  "categories": ["utilities"],
+  "short_desc": "Share recipes, meal plans and shopping lists with your household.",
+  "description": "Import recipes from the web, plan meals and turn ingredients into shared shopping lists. Sign in with Pocket ID.",
+  "author": "Mealie contributors",
+  "source": "https://github.com/mealie-recipes/mealie",
+  "website": "https://mealie.io/",
+  "form_fields": []
+}

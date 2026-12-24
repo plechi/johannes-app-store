@@ -1,0 +1,18 @@
+{
+  "name": "Paperless-ngx",
+  "id": "paperless",
+  "port": 18102,
+  "available": true,
+  "exposable": false,
+  "dynamic_config": true,
+  "version": "3.6.3",
+  "tipi_version": 1,
+  "min_tipi_version": "4.13.0",
+  "categories": ["utilities", "data"],
+  "short_desc": "Scan, organize and search a private document archive.",
+  "description": "Paperless-ngx indexes the text of scanned documents and PDFs. Organize the archive with tags, correspondents and document types, and sign in with Pocket ID.",
+  "author": "Paperless-ngx contributors",
+  "source": "https://github.com/paperless-ngx/paperless-ngx",
+  "website": "https://docs.paperless-ngx.com/",
+  "form_fields": []
+}

@@ -1,0 +1,66 @@
+x-runtipi:
+  schema_version: 2
+
+services:
+  owncloud:
+    image: owncloud/ocis:9.0.0
+    x-runtipi:
+      is_main: true
+      internal_port: 9200
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:${APP_PORT}:9200'
+    volumes:
+      - ${APP_DATA_DIR}/data/config:/etc/ocis
+      - ${APP_DATA_DIR}/data/storage:/var/lib/ocis
+    configs:
+      - source: owncloud-csp
+        target: /etc/owncloud-csp.yaml
+    # Docker creates empty bind mounts as root. Only fix their ownership as root.
+    user: '0:0'
+    entrypoint: [/bin/sh, -ec]
+    command:
+      - |
+        chown 1000:1000 /etc/ocis /var/lib/ocis
+        exec su -s /bin/sh -c '
+          set -e
+          if [ ! -f /etc/ocis/ocis.yaml ]; then
+            ocis init --insecure=false >/dev/null
+          fi
+          exec ocis server
+        ' ocis-user
+    environment:
+      OCIS_URL: ${SITE_URL}
+      PROXY_TLS: 'false'
+      OCIS_EXCLUDE_RUN_SERVICES: idp
+      OCIS_ADMIN_USER_ID: ''
+      OCIS_ENABLE_PUBLIC_SHARING: 'false'
+      OCIS_OIDC_ISSUER: ${IDP_URL}
+      WEB_OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:?Missing Pocket ID client}
+      WEB_OIDC_SCOPE: openid profile email offline_access
+      PROXY_OIDC_REWRITE_WELLKNOWN: 'true'
+      PROXY_OIDC_ACCESS_TOKEN_VERIFY_AUD: ${OIDC_CLIENT_ID}
+      PROXY_CSP_CONFIG_FILE_LOCATION: /etc/owncloud-csp.yaml
+      PROXY_AUTOPROVISION_ACCOUNTS: 'true'
+      # Store the immutable Pocket ID subject, not a reusable username or email.
+      PROXY_AUTOPROVISION_CLAIM_USERNAME: sub
+      PROXY_USER_OIDC_CLAIM: sub
+      PROXY_USER_CS3_CLAIM: username
+      AUTH_BEARER_OIDC_ID_CLAIM: sub
+      GRAPH_USERNAME_MATCH: none
+
+configs:
+  owncloud-csp:
+    content: |
+      directives:
+        default-src: ["'self'"]
+        frame-ancestors: ["'self'"]
+        connect-src: ["'self'", "blob:", "${IDP_URL}"]
+        frame-src: ["'self'", "blob:", "${IDP_URL}"]
+        worker-src: ["'self'", "blob:"]
+        font-src: ["'self'", "data:"]
+        img-src: ["'self'", "data:", "blob:"]
+        media-src: ["'self'", "blob:"]
+        object-src: ["'self'", "blob:"]
+        script-src: ["'self'", "'unsafe-inline'"]
+        style-src: ["'self'", "'unsafe-inline'"]

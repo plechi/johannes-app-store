@@ -1,0 +1,7 @@
+name: ownCloud Infinite Scale
+group: home-users
+callbacks:
+  - /oidc-callback.html
+  - /oidc-silent-redirect.html
+logout_callbacks: [/]
+public: true
